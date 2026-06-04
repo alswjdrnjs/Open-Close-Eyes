@@ -1,0 +1,59 @@
+<!--실행했을 때 브라우저에 보여지는 부분-->
+<div>Teachable Machine Image Model</div>
+<button type="button" onclick="init()">Start</button>
+<div id="webcam-container"></div>
+<div id="label-container"></div>
+
+<!--버튼이 클릭되었을 때 구현되는 동작-->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script type="text/javascript">
+
+
+    const URL = "https://teachablemachine.withgoogle.com/models/ZtI4n0Gsyv/";
+
+    let model, webcam, labelContainer, maxPredictions;
+
+    //1. 버튼을 누르면 처음 실행되는 init() 함수.
+    async function init() {
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+
+        const flip = true;
+        webcam = new tmImage.Webcam(200, 200, flip);
+        await webcam.setup();
+        await webcam.play();
+
+        //2. loop()함수 동작을 잠깐 예약 - 화면이 갱신될 때 loop()함수를 실행해 달라고 예약.
+        window.requestAnimationFrame(loop);
+
+        //3. 버튼을 클릭한 뒤 동적으로 div 상자가 추가됨.
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+        labelContainer = document.getElementById("label-container");
+        for (let i = 0; i < maxPredictions; i++) { // and class labels
+            labelContainer.appendChild(document.createElement("div"));
+        }
+    }
+
+    //4. requestAnimationFrame 예약한 loop 함수가 실행됨.
+    async function loop() {
+        webcam.update();
+        //5. predict 함수가 호출됨.
+        await predict();
+        //7. loop()함수 안에서 또 다른 loop()함수를 호출하면서 브라우저를 끄기 전까지 계속 무한 루플를 반복함.
+        window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+        //6. 모델이 웹캠의 화면을 예측하는 중요 동작 구현부.
+        const prediction = await model.predict(webcam.canvas);
+        for (let i = 0; i < maxPredictions; i++) {
+            const classPrediction =
+                prediction[i].className + ": " + prediction[i].probability.toFixed(2);
+            labelContainer.childNodes[i].innerHTML = classPrediction;
+        }
+    }
+</script>
